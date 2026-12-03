@@ -1,0 +1,27 @@
+## Weeks 2–3 Gap-Fill: Multi-Table Joins & NULL Edge Cases
+- **Multi-Table Joins (`LEFT JOIN` vs. `INNER JOIN`):**
+  - `INNER JOIN` keeps only rows that match across joined tables.
+  - `LEFT JOIN` keeps all rows from the left table and fills unmatched right-table columns with `NULL` so valid records (such as orders) are not silently dropped.
+- **`COUNT(*)` vs. `COUNT(column)`:**
+  - `COUNT(*)` counts **all rows**, including rows where columns contain `NULL`.
+  - `COUNT(column)` counts **only non-`NULL` values** in that column (e.g., 100 rows with 10 `NULL` amounts gives `COUNT(*) = 100` and `COUNT(amount) = 90`).
+- **Comparisons & `WHERE` Filters with `NULL`:**
+  - In SQL, `NULL` means *unknown*, not a value—so `= NULL` does not match `NULL` rows.
+  - Always check for missing values with `IS NULL` or `IS NOT NULL` (and use `IS DISTINCT FROM` or `COALESCE` when filtering with `<>` so `NULL` rows aren't accidentally excluded).
+- **Math & `COALESCE`:**
+  - Any standard arithmetic with `NULL` (`100 + NULL`, `100 * NULL`) evaluates to `NULL`.
+  - `COALESCE(val1, val2, ...)` returns the first non-`NULL` value—useful for numeric defaults before math (`COALESCE(discount, 0)`) or display labels (`COALESCE(customer_tier, 'Standard')`).
+
+## Week 4: Data Ingestion (Batch, Auto Loader & Semi-Structured JSON)
+- **Batch vs. Incremental Ingestion:**
+  - **Batch ingestion:** Reads sets of files on a schedule. Simple, but re-scanning large folders on every run gets slow and costly as file counts grow.
+  - **Incremental ingestion:** Processes only new/unseen files since the last run, avoiding duplicate work and scaling cleanly.
+- **Auto Loader (`cloudFiles`):**
+  - Databricks' incremental file ingestion reader using:
+    - `.format("cloudFiles")` to enable Auto Loader instead of standard batch file reading.
+    - `.option("cloudFiles.format", "<format>")` to specify the source format (such as `"json"` or `"csv"`).
+    - `.option("cloudFiles.schemaLocation", "<path>")` to store and track inferred schema metadata safely across runs.
+- **Semi-Structured JSON & Bronze → Silver + Quarantine:**
+  - **Nested objects (`struct`):** Read fields using dot notation (e.g., `user.name`, `customer.id`).
+  - **Nested arrays:** Flatten array elements into individual rows using `explode(...)` (SQL) or `F.explode(F.col(...))` (PySpark).
+  - **Medallion & Quarantine flow:** Land raw records in **Bronze** first so original payloads are preserved; during the **Bronze → Silver** step, write clean/valid rows to **Silver** and route invalid rows (such as `order_id IS NULL`) to a **quarantine** table with a clear `quarantine_reason`[cite: 1, 2].
