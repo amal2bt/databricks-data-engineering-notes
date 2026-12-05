@@ -1,0 +1,40 @@
+## Week 4: Data Ingestion — Batch Loads, Auto Loader, Volumes & Lakeflow Connect
+
+### 1. Batch vs. Incremental Ingestion & Lakeflow Connect
+- **Batch Ingestion:** Re-reads sets of files on a schedule; simple initially, but slow and expensive as cloud directories grow.
+- **Incremental Ingestion:** Tracks state so only new, unseen files are processed on each run.
+- **Lakeflow Connect:** Managed ingestion connectors for syncing non-file SaaS apps and operational databases (OLTP) incrementally into Unity Catalog.
+
+### 2. Auto Loader (`cloudFiles`) & Unity Catalog Volumes
+- **Trigger & Format:** Enabled via `spark.readStream.format("cloudFiles")` with `.option("cloudFiles.format", "json")`.
+- **Schema & State Tracking:**
+  - `cloudFiles.schemaLocation`: Stores and evolves inferred schema metadata across runs.
+  - `checkpointLocation`: Tracks processed files so subsequent runs ingest only new files without duplicating older batches.
+- **`availableNow=True` & Metadata:** Processes all currently waiting files cleanly and stops compute, while capturing `_metadata.file_path` (`source_file`) and `current_timestamp()` (`ingested_at`).
+- **`_rescued_data` Safety Net:** Automatically captures unexpected fields, type mismatches, or malformed JSON values as a string instead of failing ingestion.
+- **Hands-On Lab (`w4_raw_orders` Volume):** Ingested `batch1.json` (`O-101`, `O-102`) into `workspace.default.w4_bronze_orders`, added `batch2.json` (`O-103`, `O-104`), and verified 4 total rows with distinct `ingested_at` timestamps and zero re-reads of `batch1.json`.
+
+### 3. Semi-Structured JSON & Bronze → Silver Transformation
+- **JSON String Path Extraction:** When nested JSON is stored as a `STRING` column in Bronze, extract fields using colon syntax (`customer:id`, `customer:country`) or `get_json_object`, and cast numeric text via `CAST(amount AS DOUBLE)` into `workspace.default.w4_silver_orders`.
+- **Nested Arrays & Quarantine:** Flatten arrays with `explode(...)` / `F.explode(...)` and route invalid rows (`order_id IS NULL`) to a quarantine table with a clear `quarantine_reason`.
+
+---
+
+## Weeks 5–6: Declarative Pipelines, Expectations, AUTO CDC & Medallion Flow
+
+### 1. Declarative Pipelines vs. Regular Batch Tables
+- **Imperative Batch Scripts:** Manually manage `CREATE OR REPLACE TABLE`, `MERGE INTO`, checkpoints, and execution order across notebooks.
+- **Declarative Pipelines (DLT / Lakeflow Declarative Pipelines):** Declare the target datasets and transformations; Databricks automatically manages the DAG, checkpoints, retries, and incremental execution.
+- **Streaming Tables (`CREATE OR REFRESH STREAMING TABLE`):** Append-only, row-by-row incremental processing ideal for **Bronze** ingestion and **Silver** cleaning (each new record is processed once).
+- **Materialized Views (`CREATE OR REFRESH MATERIALIZED VIEW`):** Physically stores precomputed query results for fast BI reads while automatically refreshing when upstream tables change—ideal for **Gold** aggregations (`GROUP BY`) and joins where existing summary rows update rather than append.
+
+### 2. Data Quality Expectations & Event Logs
+- `EXPECT ... ON VIOLATION WARN`: Keeps the row and logs the violation in the pipeline event log.
+- `EXPECT ... ON VIOLATION DROP ROW`: Drops invalid rows automatically without failing the run and records dropped counts in the event log.
+- `EXPECT ... ON VIOLATION FAIL UPDATE`: Halts the pipeline update immediately on critical data contract failures.
+
+### 3. Change Data Capture (`AUTO CDC`) & SCD Type 1 vs. Type 2
+- **CDC (Change Data Capture):** The stream of row-level change events (`INSERT`, `UPDATE`, `DELETE`) from a source system ordered by a sequence key (`SEQUENCE BY updated_at` or `seq_num`).
+- **`AUTO CDC` (formerly `APPLY CHANGES INTO`):** Matches incoming CDC events by primary key (`KEYS`), orders events via `SEQUENCE BY`, and applies changes to a target streaming table.
+- **SCD Type 1:** Overwrites existing rows in place so the target table stores only the latest current state (no historical rows).
+- **SCD Type 2:** Closes out previous versions (`__END_AT`) and inserts new active rows to retain full historical versions over time.
