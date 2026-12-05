@@ -4,7 +4,7 @@ Notes, SQL/PySpark practice, hands-on lakehouse labs, and progress tracking mapp
 
 ## Study Notes
 - [Weeks 1–3 Simple Summary Notes](notes/week-1-to-3-summary.md)
-- [Weeks 2-3 } (notes/
+- [Weeks 2-3 } (notes/Weeks 2–3 (Gap-Fill) & Week 4 Notes: SQL Joins NULLs & Data Ingestion)
 - [Weeks 4–5 Ingestion & Declarative Pipelines Notes](notes/week-4-to-5-pipelines.md)
 
 ## Progress Tracker
