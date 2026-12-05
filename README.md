@@ -1,18 +1,30 @@
-**# Databricks Data Engineering Study Notes
+# Databricks Data Engineering Study Notes
 
-Notes, SQL/PySpark practice, and progress tracking mapped to a 12-week Databricks Data Engineer Associate study plan alongside hands-on dbt and lakehouse work.
+Notes, SQL/PySpark practice, hands-on lakehouse labs, and progress tracking mapped to a 12-week Databricks Data Engineer Associate study plan alongside dbt and lakehouse work.
 
 ## Study Notes
 - [Weeks 1–3 Simple Summary Notes](notes/week-1-to-3-summary.md)
+- [Weeks 2-3 } (notes/
+- [Weeks 4–5 Ingestion & Declarative Pipelines Notes](notes/week-4-to-5-pipelines.md)
 
 ## Progress Tracker
 - **Foundations & dbt:** Practiced SQL/Delta basics and built `staging` and `marts` models (`stg_w2_orders`, `mart_customer_orders`) using `{{ ref() }}`, `schema.yml` tests, and `dbt deps` / `dbt run` / `dbt test`.
 - **Weeks 1–3 (Completed):**
-  - Data lakehouse concepts, Delta Lake (ACID reliability and transaction log), Unity Catalog (`catalog.schema.table`), and Volumes.
-  - OLTP vs. OLAP workloads (transactional databases vs. analytical SQL Warehouses).
-  - SQL queries, CTEs (`WITH ... AS (...)`), joins, and window functions (`OVER (PARTITION BY ... ORDER BY ...)`).
+  - Data lakehouse concepts, Delta Lake (ACID reliability, time travel, and transaction log), Unity Catalog (`catalog.schema.table`), and Volumes.
+  - OLTP vs. OLAP workloads (transactional app databases vs. analytical SQL Warehouses).
+  - SQL queries, CTEs (`WITH ... AS (...)`), joins, `NULL` handling (`COALESCE`, `IS NULL`), and window functions (`OVER (PARTITION BY ... ORDER BY ...)`).
   - PySpark DataFrames vs. `pandas` (lazy transformations vs. actions vs. eager single-machine execution).
-- **Week 4 (Up Next):** Data ingestion—batch loads vs. incremental ingestion, Auto Loader (`cloudFiles`), and parsing/flattening semi-structured JSON.
+- **Week 4 (Completed + Hands-On Verified):**
+  - Batch vs. incremental ingestion and **Lakeflow Connect** for managed SaaS/OLTP ingestion into Unity Catalog.
+  - **Auto Loader (`cloudFiles`)** with `schemaLocation`, `checkpointLocation`, `trigger(availableNow=True)`, and `_rescued_data` schema/type safety.
+  - Hands-on Unity Catalog Volume test (`batch1.json` → `batch2.json` into `w4_bronze_orders`) and Bronze → Silver JSON string extraction (`customer:id`, `CAST(amount AS DOUBLE)` into `w4_silver_orders`).
+- **Week 5 (Completed — Core Concepts):**
+  - **Declarative Pipelines (DLT / Lakeflow Declarative Pipelines)** vs. regular batch notebooks.
+  - **Streaming Tables** (append-only incremental processing for Bronze/Silver) vs. **Materialized Views** (precomputed, auto-refreshing results for Gold aggregations and joins).
+  - Data quality expectations (`EXPECT ... ON VIOLATION WARN / DROP ROW / FAIL UPDATE`) and pipeline **event logs**.
+  - **Change Data Capture (`AUTO CDC`)**, `SEQUENCE BY`, and **SCD Type 1** (overwrite current state) vs. **SCD Type 2** (historical versions).
+- **Week 6 & Upcoming (Up Next):**
+  - Hands-on Declarative Pipeline lab (`STREAM`, expectations, `AUTO CDC` SCD Type 1, and Gold Materialized View), followed by **Weeks 7–8** (`sources.yml`, incremental dbt models, multi-task Lakeflow Jobs, Git integration, and Databricks Asset Bundles) and **Weeks 9–12** (Governance, Optimization, Capstone, and Exam Prep).
 
 ## Exam Target
-- **Databricks Certified Data Engineer Associate:** 90 minutes, 45 scored multiple-choice questions, proctored (no AI or external tools during the exam).**
+- **Databricks Certified Data Engineer Associate:** 90 minutes, 45 scored multiple-choice questions, proctored (no AI or external tools during the exam).
